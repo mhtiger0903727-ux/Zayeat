@@ -61,6 +61,22 @@ try {
   await page.locator('#pickupDate').fill('');
   if (await page.locator('#pickupSlot').inputValue()!=='') throw new Error('Unscheduled request option not restored');
   console.log('PASS: booking UI prevents full slot selection and supports optional booking (mock RPC).');
+  // Notification center UI with mock RPC; the database integration test covers access rules.
+  let notificationRead=false;
+  const notificationId='8c3f6b11-628a-413b-8adc-0a7000000003';
+  for(const name of ['notification_center','notification_mark_read']){
+    await page.route('**/rest/v1/rpc/'+name,async route=>{
+      const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, OPTIONS','content-type':'application/json'};
+      if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+      if(name==='notification_mark_read'){const body=route.request().postDataJSON();if(body.p_audience==='customer'&&body.p_event_id===notificationId)notificationRead=true;}
+      await route.fulfill({status:200,headers,json:{unread:notificationRead?0:1,items:[{id:notificationId,request_id:ownCode,kind:'request_status',request_status:'accepted',created_at:new Date().toISOString(),is_read:notificationRead}]}});
+    });
+  }
+  await page.locator('#customerNotificationLoad').click();
+  await page.locator('#customerNotificationList').getByRole('button',{name:'خواندم'}).click();
+  await page.waitForFunction(()=>document.querySelector('#customerNotificationAll').disabled&&document.querySelector('#customerNotificationList').innerText.includes('تأیید شده')&&!document.querySelector('#customerNotificationList').innerText.includes('خواندم'));
+  if(!notificationRead)throw new Error('Notification mark RPC not sent');
+  console.log('PASS: notification center renders events and marks one read (mock RPC).');
   await page.evaluate(() => sessionStorage.removeItem('zayeat_last_phone'));
   console.log('PASS: referral panel generates share link and submits one claim (mock RPC).');
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
