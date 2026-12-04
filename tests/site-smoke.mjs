@@ -112,6 +112,9 @@ try {
   await page.route('**/rest/v1/rpc/auction_catalog',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:ownCode,title:'مزایده آزمایشی',kg:40,minimum:5000,increment:100,ends_at:'2099-01-01T00:00:00Z',closed:false,expired:false,highest:null}]),headers:{'access-control-allow-origin':'*'}}));
   await page.locator('#auctionPublicLoad').click();
   await page.locator('#auctionPublicRows').getByText('مزایده آزمایشی',{exact:false}).waitFor();
+  await page.route('**/rest/v1/rpc/request_heatmap',r=>r.fulfill({status:200,contentType:'application/json',body:'[]',headers:{'access-control-allow-origin':'*'}}));
+  await page.evaluate(()=>document.getElementById('heatmapLoad').click());
+  await page.waitForFunction(()=>document.getElementById('heatmapMsg').textContent.includes('داده کافی'));
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
   console.log('PASS: splash closes, home loads, and all primary navigation buttons work.');
 } finally {
