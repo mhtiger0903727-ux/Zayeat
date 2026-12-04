@@ -46,6 +46,21 @@ try {
   await page.locator('#referralClaim button[type="submit"]').click();
   await page.locator('#referralClaim').waitFor({state:'hidden',timeout:15000});
   if (claimCount !== 1) throw new Error('Referral claim not sent exactly once');
+  // Test capacity rendering using an isolated mocked availability response.
+  await page.route('**/rest/v1/rpc/collection_booking_availability', async route => {
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, OPTIONS','content-type':'application/json'};
+    if (route.request().method()==='OPTIONS') return route.fulfill({status:204,headers});
+    await route.fulfill({status:200,headers,json:[{slot:'صبح',capacity:1,used:1,remaining:0,open:true},{slot:'ظهر',capacity:2,used:0,remaining:2,open:true}]});
+  });
+  const date=await page.locator('#pickupDate').getAttribute('min');
+  await page.locator('#pickupDate').fill(date);
+  await page.waitForFunction(()=>!document.querySelector('#pickupSlot option[value="ظهر"]').disabled);
+  if (!await page.locator('#pickupSlot option[value="صبح"]').isDisabled()) throw new Error('Full booking slot selectable');
+  await page.locator('#pickupSlot').selectOption('ظهر');
+  if (await page.locator('#pickupSlot').inputValue()!=='ظهر') throw new Error('Available booking slot not selectable');
+  await page.locator('#pickupDate').fill('');
+  if (await page.locator('#pickupSlot').inputValue()!=='') throw new Error('Unscheduled request option not restored');
+  console.log('PASS: booking UI prevents full slot selection and supports optional booking (mock RPC).');
   await page.evaluate(() => sessionStorage.removeItem('zayeat_last_phone'));
   console.log('PASS: referral panel generates share link and submits one claim (mock RPC).');
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
