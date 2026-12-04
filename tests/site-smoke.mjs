@@ -118,6 +118,9 @@ try {
   await page.route('**/rest/v1/rpc/active_campaigns',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:ownCode,title:'کمپین آزمایشی',body:'پیشنهاد آزمون',ends_at:'2099-01-01T00:00:00Z'}]),headers:{'access-control-allow-origin':'*'}}));
   await page.locator('#campaignPublicLoad').click();
   await page.locator('#campaignPublicRows').getByText('کمپین آزمایشی',{exact:false}).waitFor();
+  await page.route('**/rest/v1/rpc/admin_smart_report',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({from:'2026-01-01',to:'2026-01-07',current:{total:2,completed:1,rejected:0,open:1,customers:2,kg:15,rated:0,avg_rating:null,unassigned:1},previous:{total:0},daily:[{report_date:'2026-01-01',total:2,completed:1}]}),headers:{'access-control-allow-origin':'*'}}));
+  await page.evaluate(()=>document.getElementById('smartReportLoad').click());
+  await page.waitForFunction(()=>document.getElementById('smartReportRows').textContent.includes('بدون راننده')&&!document.getElementById('smartReportExport').disabled);
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
   console.log('PASS: splash closes, home loads, and all primary navigation buttons work.');
 } finally {
