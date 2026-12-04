@@ -502,13 +502,22 @@ const customerStorage={getItem:key=>{try{return localStorage.getItem('zayeat_cus
 const customerAuth=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'zayeat-customer-auth',storage:customerStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const recoveryAuth=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'zayeat-password-recovery',persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,flowType:'implicit'}});
 
+function setCustomerRemember(remember){localStorage.setItem('zayeat_customer_remember',remember?'yes':'no');if(!remember)localStorage.removeItem('zayeat-customer-auth');}
+async function customerResetPassword(){const email=$('returningCustomerEmail').value.trim().toLowerCase();if(!email){message('returningCustomerMsg','ابتدا ایمیل را وارد کنید.',true);return;}const {error}=await recoveryAuth.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?recovery_for=customer'});message('returningCustomerMsg',error?errText(error):'لینک بازیابی رمز عبور به ایمیل شما ارسال شد.',!!error);}
+window.productSocialSb=sb;window.dispatchEvent(new Event('product-social-ready'));
+const $=id=>document.getElementById(id);
+window.openDriverMissions=()=>showPage('driverMissions');
+let historyStack=['home'];let currentUser=null;let currentRole=null;let currentUsername='';let currentPermissions={};let cachedFiles=[];
+const panelIds=['panelLogin','panelManagerSignup','panelHome','panelUpload','panelGoods','panelPeople','panelRequests','panelInventory','panelRoutes','panelChats','panelRewards','panelPlanner','panelDriverRegister','panelDrivers','panelFiles','panelAdmins','panelProfile','panelStories','panelNews','panelFinance','panelInvoices','panelFleet','panelContracts','panelAudit'];
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function message(id,s,error=false){$(id).textContent=s;$(id).classList.toggle('error',!!error);}
 /* Customer referrals: use the existing isolated customer authentication client. */
 const referralUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const referralQuery=new URLSearchParams(location.search).get('invite');
 if(referralQuery&&referralUuid.test(referralQuery)){try{sessionStorage.setItem('zayeat_pending_invite',referralQuery);}catch{}}
-let referralBusy=false,referralEpoch=0;
+let referralBusy=false,referralEpoch=0,referralAccount=null;
 function resetReferral(){referralEpoch++;$('referralDetails').hidden=true;$('referralLink').value='';$('referralStats').textContent='';$('referralCode').value='';$('referralMessage').textContent='';}
-customerAuth.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'||event==='SIGNED_IN')resetReferral();});
+customerAuth.auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id||null;if(uid!==referralAccount||event==='SIGNED_OUT'){referralAccount=uid;resetReferral();}});
 async function fetchReferral(code=null){
  if(referralBusy)return;
  referralBusy=true;const epoch=referralEpoch;const load=$('referralLoad'),submit=$('referralClaim').querySelector('button');load.disabled=true;submit.disabled=true;
@@ -518,7 +527,7 @@ async function fetchReferral(code=null){
   if(epoch!==referralEpoch)return;
   const url=new URL(location.pathname,location.origin);url.searchParams.set('invite',data.code);
   $('referralLink').value=url.href;$('referralStats').textContent='تعداد دوستان معرفی‌شده: '+Number(data.invited).toLocaleString('fa-IR')+' | جمع‌آوری موفق: '+Number(data.completed).toLocaleString('fa-IR');
-  $('referralDetails').hidden=false;$('referralClaim').hidden=!data.eligible;
+  $('referralDetails').hidden=false;$('referralClaim').hidden=!data.eligible;$('referralClaim').classList.toggle('hidden',!data.eligible);
   if(data.eligible&&!$('referralCode').value){try{$('referralCode').value=sessionStorage.getItem('zayeat_pending_invite')||'';}catch{}}
   if(data.claimed){try{sessionStorage.removeItem('zayeat_pending_invite');}catch{}}
   message('referralMessage',code?'کد معرف با موفقیت ثبت شد.':data.claimed?'معرف شما قبلاً ثبت شده است.':data.eligible?'در صورت داشتن کد معرف، آن را پیش از اولین درخواست ثبت کنید.':'مهلت ثبت کد معرف به پایان رسیده است.');
@@ -531,15 +540,7 @@ $('referralCopy').addEventListener('click',async()=>{try{await navigator.clipboa
 const referralObserver=new MutationObserver(()=>{if($('request').classList.contains('active')&&$('referralDetails').hidden){try{if(sessionStorage.getItem('zayeat_pending_invite'))fetchReferral();}catch{}}});
 referralObserver.observe($('request'),{attributes:true,attributeFilter:['class']});
 
-function setCustomerRemember(remember){localStorage.setItem('zayeat_customer_remember',remember?'yes':'no');if(!remember)localStorage.removeItem('zayeat-customer-auth');}
-async function customerResetPassword(){const email=$('returningCustomerEmail').value.trim().toLowerCase();if(!email){message('returningCustomerMsg','ابتدا ایمیل را وارد کنید.',true);return;}const {error}=await recoveryAuth.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?recovery_for=customer'});message('returningCustomerMsg',error?errText(error):'لینک بازیابی رمز عبور به ایمیل شما ارسال شد.',!!error);}
-window.productSocialSb=sb;window.dispatchEvent(new Event('product-social-ready'));
-const $=id=>document.getElementById(id);
-window.openDriverMissions=()=>showPage('driverMissions');
-let historyStack=['home'];let currentUser=null;let currentRole=null;let currentUsername='';let currentPermissions={};let cachedFiles=[];
-const panelIds=['panelLogin','panelManagerSignup','panelHome','panelUpload','panelGoods','panelPeople','panelRequests','panelInventory','panelRoutes','panelChats','panelRewards','panelPlanner','panelDriverRegister','panelDrivers','panelFiles','panelAdmins','panelProfile','panelStories','panelNews','panelFinance','panelInvoices','panelFleet','panelContracts','panelAudit'];
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function message(id,s,error=false){$(id).textContent=s;$(id).classList.toggle('error',!!error);}
+
 function errText(e){return e?.message||'خطای نامشخص رخ داد.';}
 function setProgress(n){$('prog').style.width=n+'%';$('progText').textContent=Math.round(n)+'٪';}
 window.togglePass=(id,btn)=>{const x=$(id);x.type=x.type==='password'?'text':'password';btn.textContent=x.type==='password'?'👁':'🙈';btn.setAttribute('aria-label',x.type==='password'?'نمایش رمز عبور':'پنهان کردن رمز عبور');};
@@ -1063,6 +1064,7 @@ let recoveryFlowActive=false;let recoveryClient=null;let recoveryDestination='pa
 sb.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){currentUser=null;currentRole=null;currentUsername='';requestInboxRows=[];requestInboxInitialized=false;selectedRequestId=null;requestSoundEnabled=false;stopRequestInboxLive();document.getElementById('requestGlobalNotice')?.remove();}if(event==='PASSWORD_RECOVERY'){recoveryFlowActive=true;showPage('passwordRecovery');message('recoveryMsg','لینک بازیابی تأیید شد؛ رمز جدید را وارد کنید.');}});
 async function handleAuthCallback(){const query=new URLSearchParams(window.location.search);const hash=new URLSearchParams(window.location.hash.slice(1));recoveryDestination=query.get('recovery_for')==='customer'?'customerReturning':'panelLogin';const authError=query.get('error_description')||query.get('error')||hash.get('error_description')||hash.get('error');if(authError&& (query.has('recovery_for')||hash.get('type')==='recovery')){showPage(recoveryDestination);message(recoveryDestination==='customerReturning'?'returningCustomerMsg':'loginMsg','لینک بازیابی نامعتبر یا منقضی شده است. دوباره درخواست دهید.',true);history.replaceState({},document.title,location.pathname);return;}if(authError){showPage('register');message('regMsg','خطای تأیید لینک ایمیل: '+authError,true);return;}try{const code=query.get('code');if(code){const {error}=await sb.auth.exchangeCodeForSession(code);if(error)throw error;recoveryFlowActive=recoveryFlowActive||query.get('type')==='recovery'||hash.get('type')==='recovery'||query.has('recovery_for');if(recoveryFlowActive)recoveryClient=sb;}else if(query.get('token_hash')&&query.get('type')==='recovery'){const {error}=await recoveryAuth.auth.verifyOtp({token_hash:query.get('token_hash'),type:'recovery'});if(error)throw error;recoveryClient=recoveryAuth;recoveryFlowActive=true;}else if(hash.get('access_token')&&hash.get('refresh_token')){const isRecovery=hash.get('type')==='recovery'||query.has('recovery_for');const client=isRecovery?recoveryAuth:sb;const {error}=await client.auth.setSession({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token')});if(error)throw error;if(isRecovery){recoveryClient=client;recoveryFlowActive=true;}}else if(hash.get('type')==='recovery'||query.has('recovery_for')){throw new Error('لینک بازیابی ناقص یا منقضی است. دوباره درخواست دهید.');}if(recoveryFlowActive){showPage('passwordRecovery');message('recoveryMsg','لینک بازیابی تأیید شد؛ رمز جدید را وارد کنید.');history.replaceState({},document.title,window.location.pathname);}else if(code||query.get('type')==='signup'||hash.get('type')==='signup'||hash.get('type')==='email'){const {data:{user}}=await sb.auth.getUser();showPage('register');message('regMsg',user?.email_confirmed_at?'ایمیل شما تأیید شد. اگر فرم ثبت‌نام را قبلاً تکمیل نکرده‌اید، مشخصات را وارد کنید و ثبت‌نام را نهایی کنید.':'برای تکمیل ثبت‌نام، با ایمیل و رمز خود وارد شوید.');$('customerEmailStatus').textContent=user?.email_confirmed_at?'ایمیل تأیید شد. می‌توانید ثبت‌نام را کامل کنید.':'اگر ایمیل تأیید شده، با دکمه ورود با ایمیل وارد شوید.';history.replaceState({},document.title,window.location.pathname);}}catch(e){showPage('panelLogin');message('loginMsg','تأیید لینک بازیابی ناموفق بود: '+errText(e),true);}}
 await handleAuthCallback();
+if(referralQuery&&referralUuid.test(referralQuery)&&!new URLSearchParams(location.search).has('code')&&!location.hash&&!recoveryFlowActive)showPage('customerAccess');
 window.requestPasswordReset=async()=>{const email=$('loginEmail').value.trim();if(!email){message('loginMsg','ابتدا ایمیل حساب را وارد کنید.',true);$('loginEmail').focus();return;}try{const {error}=await recoveryAuth.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?recovery_for=admin'});if(error)throw error;message('loginMsg','اگر این ایمیل در سامانه ثبت شده باشد، لینک بازیابی برای آن ارسال می‌شود. پس از باز کردن لینک، همین سایت باید فرم رمز جدید را نمایش دهد.');}catch(e){message('loginMsg',errText(e),true);}}
 $('recoveryForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('newRecoveryPassword').value;if(p!==$('confirmRecoveryPassword').value){message('recoveryMsg','تکرار رمز با رمز جدید یکسان نیست.',true);return;}try{if(!recoveryFlowActive||!recoveryClient)throw new Error('ابتدا لینک بازیابی معتبر را باز کنید.');const {error}=await recoveryClient.auth.updateUser({password:p});if(error)throw error;await recoveryClient.auth.signOut({scope:'local'});recoveryFlowActive=false;recoveryClient=null;message('recoveryMsg','رمز عبور با موفقیت تغییر کرد. اکنون می‌توانید وارد شوید.');e.target.reset();setTimeout(()=>showPage(recoveryDestination),1800);}catch(x){message('recoveryMsg',errText(x),true);}});
 const {data:{session}}=await sb.auth.getSession();if(session?.user){try{await loadSession(session.user);}catch(e){await sb.auth.signOut();}}
