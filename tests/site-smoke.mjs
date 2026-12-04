@@ -94,6 +94,18 @@ try {
   console.log('PASS: driver rating UI submits one score (mock RPC).');
   await page.evaluate(() => sessionStorage.removeItem('zayeat_last_phone'));
   console.log('PASS: referral panel generates share link and submits one claim (mock RPC).');
+  for(const name of ['waste_price_history_catalog','waste_price_history']){
+    await page.route('**/rest/v1/rpc/'+name,async route=>{
+      const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, OPTIONS','content-type':'application/json'};
+      if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+      await route.fulfill({status:200,headers,json:name==='waste_price_history_catalog'?[{source:'daily',source_id:ownCode,item_name:'فلز آزمون'}]:[{id:1,price_text:'35000',numeric_price:35000,event:'initial',recorded_at:new Date().toISOString()}]});
+    });
+  }
+  await page.locator('#zayeatDock button[data-page="products"]').click();
+  await page.locator('#priceHistoryLoad').click();
+  await page.locator('#priceHistorySelect').selectOption('0');
+  await page.waitForFunction(()=>document.querySelector('#priceHistoryRows').innerText.includes('35000'));
+  console.log('PASS: public price history displays a recorded price (mock RPC).');
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
   console.log('PASS: splash closes, home loads, and all primary navigation buttons work.');
 } finally {
