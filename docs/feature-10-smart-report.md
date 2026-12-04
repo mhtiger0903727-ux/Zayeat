@@ -1,0 +1,1 @@
+Request-permission-only report, 7/30/90 Tehran calendar days. Counts group by creation date with current status, not completion date. Rule-based recommendations, no AI external service. Daily aggregate CSV, previous-period comparison. No financial or customer identity data.
