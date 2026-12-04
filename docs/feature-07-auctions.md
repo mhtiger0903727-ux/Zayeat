@@ -1,0 +1,1 @@
+Auction amounts are total lot prices in toman. Server locks lot during bids and validates expiry and increments. Manager finalizes after expiry, including no-bid lots. Public catalog omits bidder identities. No automatic payment or inventory changes.
