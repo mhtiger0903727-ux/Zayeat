@@ -2,7 +2,7 @@ name: Site smoke test
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   workflow_dispatch:
 
 jobs:
