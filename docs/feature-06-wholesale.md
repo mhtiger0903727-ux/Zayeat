@@ -1,0 +1,1 @@
+Wholesale: manual stock listings, customer purchase requests, manager approval with locked stock checks. Prices in toman/kg. No payment or automatic inventory ledger adjustment. Public sees active lots only.

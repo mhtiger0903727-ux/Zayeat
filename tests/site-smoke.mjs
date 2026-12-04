@@ -106,6 +106,9 @@ try {
   await page.locator('#priceHistorySelect').selectOption('0');
   await page.waitForFunction(()=>document.querySelector('#priceHistoryRows').innerText.includes('35000'));
   console.log('PASS: public price history displays a recorded price (mock RPC).');
+  await page.route('**/rest/v1/rpc/wholesale_lots',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:ownCode,title:'محموله آزمایشی',available:50,price:1000}]),headers:{'access-control-allow-origin':'*'}}));
+  await page.locator('#wholesalePublicLoad').click();
+  await page.locator('#wholesalePublicRows').getByText('محموله آزمایشی',{exact:false}).waitFor();
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
   console.log('PASS: splash closes, home loads, and all primary navigation buttons work.');
 } finally {
