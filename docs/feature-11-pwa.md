@@ -1,0 +1,1 @@
+Installable PWA with scope-relative paths, PNG icons, install prompt and manual instructions, offline fallback page only. No cached personal data, auth tokens, API responses, or offline submissions. Native Android wrapper unchanged. Device install on iOS/Android requires real-device testing.

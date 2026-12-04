@@ -122,6 +122,16 @@ try {
   await page.evaluate(()=>document.getElementById('smartReportLoad').click());
   await page.waitForFunction(()=>document.getElementById('smartReportRows').textContent.includes('بدون راننده')&&!document.getElementById('smartReportExport').disabled);
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
+  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:20000});
+  const pwa=await page.evaluate(async()=>{const m=await (await fetch('./manifest.webmanifest')).json();const results=await Promise.all(m.icons.map(i=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth+'x'+img.naturalHeight);img.onerror=reject;img.src=i.src;})));return {display:m.display,results,keys:await caches.keys()};});
+  if(pwa.display!=='standalone'||!pwa.results.includes('192x192')||!pwa.results.includes('512x512')||!pwa.keys.includes('zayeat-offline-v1'))throw new Error('PWA setup failed');
+  const cached=await page.evaluate(async()=> (await (await caches.open('zayeat-offline-v1')).keys()).map(r=>new URL(r.url).pathname));
+  if(cached.length!==1||!cached[0].endsWith('/offline.html'))throw new Error('Unexpected offline cache');
+  await page.context().setOffline(true);
+  await page.goto('http://127.0.0.1:4173/?pwa-offline-test=1');
+  await page.locator('#offlineNotice').waitFor({state:'visible',timeout:15000});
+  await page.context().setOffline(false);
+  console.log('PASS: PWA manifest/icons, service worker, offline fallback, restricted cache.');
   console.log('PASS: splash closes, home loads, and all primary navigation buttons work.');
 } finally {
   await browser.close();
