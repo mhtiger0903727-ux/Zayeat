@@ -115,6 +115,9 @@ try {
   await page.route('**/rest/v1/rpc/request_heatmap',r=>r.fulfill({status:200,contentType:'application/json',body:'[]',headers:{'access-control-allow-origin':'*'}}));
   await page.evaluate(()=>document.getElementById('heatmapLoad').click());
   await page.waitForFunction(()=>document.getElementById('heatmapMsg').textContent.includes('داده کافی'));
+  await page.route('**/rest/v1/rpc/active_campaigns',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:ownCode,title:'کمپین آزمایشی',body:'پیشنهاد آزمون',ends_at:'2099-01-01T00:00:00Z'}]),headers:{'access-control-allow-origin':'*'}}));
+  await page.locator('#campaignPublicLoad').click();
+  await page.locator('#campaignPublicRows').getByText('کمپین آزمایشی',{exact:false}).waitFor();
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
   console.log('PASS: splash closes, home loads, and all primary navigation buttons work.');
 } finally {

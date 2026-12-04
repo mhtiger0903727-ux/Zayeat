@@ -1,0 +1,1 @@
+In-site scheduled marketing campaigns managed by news permission. Customers can record one interest per campaign; admin sees counts. No external marketing, messages, or assumption of marketing consent. No sample campaigns persisted.
