@@ -127,10 +127,30 @@ try {
   if(pwa.display!=='standalone'||!pwa.results.includes('192x192')||!pwa.results.includes('512x512')||!pwa.keys.includes('zayeat-offline-v1'))throw new Error('PWA setup failed');
   const cached=await page.evaluate(async()=> (await (await caches.open('zayeat-offline-v1')).keys()).map(r=>new URL(r.url).pathname));
   if(cached.length!==1||!cached[0].endsWith('/offline.html'))throw new Error('Unexpected offline cache');
-  await page.context().setOffline(true);
-  await page.goto('http://127.0.0.1:4173/?pwa-offline-test=1');
-  await page.locator('#offlineNotice').waitFor({state:'visible',timeout:15000});
-  await page.context().setOffline(false);
+  // A separate real HTTP origin gives a deterministic network failure for the worker.
+  // Browser offline emulation alone need not apply to service-worker fetches.
+  const {createServer}=await import('node:http');
+  const {readFile}=await import('node:fs/promises');
+  const worker=await readFile(new URL('../sw.js',import.meta.url));
+  const offline=await readFile(new URL('../offline.html',import.meta.url));
+  let disconnect=false;
+  const server=createServer((req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    if(req.url==='/sw.js'){res.setHeader('Content-Type','application/javascript');res.end(worker);}
+    else if(req.url==='/offline.html'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(offline);}
+    else if(disconnect){req.socket.destroy();}
+    else {res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<!doctype html><meta charset="utf-8"><script>navigator.serviceWorker.register("/sw.js")</script>');}
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const offlinePage=await browser.newPage();
+  try{
+    const origin='http://127.0.0.1:'+server.address().port;
+    await offlinePage.goto(origin+'/');
+    await offlinePage.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:20000});
+    disconnect=true;
+    await offlinePage.goto(origin+'/?pwa-offline-test=1');
+    await offlinePage.locator('#offlineNotice').waitFor({state:'visible',timeout:15000});
+  }finally{await offlinePage.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
   console.log('PASS: PWA manifest/icons, service worker, offline fallback, restricted cache.');
   console.log('PASS: splash closes, home loads, and all primary navigation buttons work.');
 } finally {
