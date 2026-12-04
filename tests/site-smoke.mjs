@@ -26,6 +26,28 @@ try {
       throw new Error('Navigation failed for page: ' + id + '; active=' + await page.locator('.page.active').evaluate(el => el.id).catch(() => 'none') + '; showPage=' + await page.evaluate(() => typeof window.showPage) + '; errors=' + errors.join(' | '));
     }
   }
+  // Referral UI contract test: mock only the referral RPC; no real user/data writes.
+  const ownCode = '8c3f6b11-628a-413b-8adc-0a7000000001';
+  const friendCode = '8c3f6b11-628a-413b-8adc-0a7000000002';
+  let claimCount = 0;
+  await page.route('**/rest/v1/rpc/customer_referral', async route => {
+    const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, OPTIONS','content-type':'application/json'};
+    if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers});
+    const body = route.request().postDataJSON();
+    if (body.p_code === friendCode) claimCount++;
+    await route.fulfill({status:200,headers,json:{code:ownCode,claimed:claimCount>0,eligible:claimCount===0,invited:2,completed:1}});
+  });
+  await page.evaluate(() => sessionStorage.setItem('zayeat_last_phone','test-only'));
+  await page.locator('#zayeatDock button[data-page="request"]').click();
+  await page.locator('#referralLoad').click();
+  await page.locator('#referralDetails').waitFor({state:'visible',timeout:15000});
+  if (!(await page.locator('#referralLink').inputValue()).includes(ownCode)) throw new Error('Referral link missing code');
+  await page.locator('#referralCode').fill(friendCode);
+  await page.locator('#referralClaim button[type="submit"]').click();
+  await page.locator('#referralClaim').waitFor({state:'hidden',timeout:15000});
+  if (claimCount !== 1) throw new Error('Referral claim not sent exactly once');
+  await page.evaluate(() => sessionStorage.removeItem('zayeat_last_phone'));
+  console.log('PASS: referral panel generates share link and submits one claim (mock RPC).');
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
   console.log('PASS: splash closes, home loads, and all primary navigation buttons work.');
 } finally {
