@@ -1,0 +1,1 @@
+Admin requests heatmap uses 0.02-degree aggregate cells, at least 3 distinct customers per cell, non-rejected requests in trailing 90 days. No exact coordinates or names returned. Sparse data intentionally displays an empty state.
