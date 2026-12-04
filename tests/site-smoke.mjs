@@ -121,6 +121,9 @@ try {
   await page.route('**/rest/v1/rpc/admin_smart_report',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({from:'2026-01-01',to:'2026-01-07',current:{total:2,completed:1,rejected:0,open:1,customers:2,kg:15,rated:0,avg_rating:null,unassigned:1},previous:{total:0},daily:[{report_date:'2026-01-01',total:2,completed:1}]}),headers:{'access-control-allow-origin':'*'}}));
   await page.evaluate(()=>document.getElementById('smartReportLoad').click());
   await page.waitForFunction(()=>document.getElementById('smartReportRows').textContent.includes('بدون راننده')&&!document.getElementById('smartReportExport').disabled);
+  await page.route('**/rest/v1/rpc/admin_site_health',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({checked_at:'2026-12-04T12:00:00Z',modules:[{key:'health',present:true}],protection:{private_tables:4,rls_enabled:4,direct_anon_access:0,direct_authenticated_access:0},email_queue:{pending:0,failed:0,older_than_day:0},quality:{customers_without_account:1,customers_without_location:0,open_requests_without_driver:0}}),headers:{'access-control-allow-origin':'*'}}));
+  await page.evaluate(()=>document.getElementById('siteHealthLoad').click());
+  await page.waitForFunction(()=>document.getElementById('siteHealthRows').textContent.includes('پاسخ دیتابیس')&&document.getElementById('siteHealthMsg').textContent.includes('بدون خطای'));
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
   await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:20000});
   const pwa=await page.evaluate(async()=>{const m=await (await fetch('./manifest.webmanifest')).json();const results=await Promise.all(m.icons.map(i=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth+'x'+img.naturalHeight);img.onerror=reject;img.src=i.src;})));return {display:m.display,results,keys:await caches.keys()};});
