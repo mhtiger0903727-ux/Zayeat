@@ -77,6 +77,21 @@ try {
   await page.waitForFunction(()=>document.querySelector('#customerNotificationAll').disabled&&document.querySelector('#customerNotificationList').innerText.includes('تأیید شده')&&!document.querySelector('#customerNotificationList').innerText.includes('خواندم'));
   if(!notificationRead)throw new Error('Notification mark RPC not sent');
   console.log('PASS: notification center renders events and marks one read (mock RPC).');
+  let driverRated=false;
+  for(const name of ['driver_rating_tasks','driver_rating_submit']){
+    await page.route('**/rest/v1/rpc/'+name,async route=>{
+      const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, OPTIONS','content-type':'application/json'};
+      if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+      if(name==='driver_rating_submit'&&route.request().postDataJSON().p_score===4)driverRated=true;
+      await route.fulfill({status:200,headers,json:[{request_id:ownCode,driver_name:'راننده آزمون',updated_at:new Date().toISOString(),score:driverRated?4:null}]});
+    });
+  }
+  await page.locator('#driverRatingLoad').click();
+  await page.locator('#driverRatingTasks select').selectOption('4');
+  await page.locator('#driverRatingTasks button').click();
+  await page.waitForFunction(()=>document.querySelector('#driverRatingTasks').innerText.includes('امتیاز ثبت‌شده'));
+  if(!driverRated)throw new Error('Driver rating not submitted');
+  console.log('PASS: driver rating UI submits one score (mock RPC).');
   await page.evaluate(() => sessionStorage.removeItem('zayeat_last_phone'));
   console.log('PASS: referral panel generates share link and submits one claim (mock RPC).');
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
